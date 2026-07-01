@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CENTRAL – Terminal Neiva</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #080B10; --surface: #0F1520; --surface2: #151D2E; --border: #1E2A3D;
+  --text: #E2EAF8; --muted: #4A5878;
+  --accent: #3B82F6; --green: #10B981; --yellow: #F59E0B; --red: #EF4444;
+  --purple: #8B5CF6; --transito: #F97316;
+}
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; display: flex; flex-direction: column; height: 100dvh; }
+
+/* ── LOGIN OVERLAY ── */
+#loginOverlay {
+  position: fixed; inset: 0; z-index: 999;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 32px 24px; gap: 28px;
+}
+#loginOverlay.hidden { display: none; }
+
+.login-logo {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.login-logo-icon {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(59,130,246,.1); border: 2px solid rgba(59,130,246,.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
+}
+.login-logo-title {
+  font-family: 'IBM Plex Mono', monospace; font-weight: 700;
+  font-size: 1.4rem; letter-spacing: .2em; color: var(--accent);
+}
+.login-logo-sub {
+  font-family: 'IBM Plex Mono', monospace; font-size: .65rem;
+  color: var(--muted); letter-spacing: .08em; text-align: center;
+}
+
+.login-form {
+  width: 100%; max-width: 320px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.login-user-btns {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.login-user-label {
+  font-family: 'IBM Plex Mono', monospace; font-size: .65rem;
+  color: var(--muted); letter-spacing: .08em; text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.user-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 11px 16px; color: var(--text);
+  font-family: 'IBM Plex Sans', sans-serif; font-size: .9rem;
+  font-weight: 600; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 10px;
+  transition: border-color .15s, background .15s;
+}
+.user-btn:hover, .user-btn.selected {
+  border-color: var(--accent); background: rgba(59,130,246,.07);
+}
+.user-btn .user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(59,130,246,.15); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: .85rem;
+  flex-shrink: 0;
+}
+.user-btn .user-role {
+  font-size: .72rem; color: var(--muted); margin-top: 1px;
+}
+
+.login-divider {
+  display: flex; align-items: center; gap: 10px;
+}
+.login-divider span { font-size: .65rem; color: var(--muted); font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+.login-divider::before, .login-divider::after { content:''; flex:1; height:1px; background: var(--border); }
+
+.pin-label {
+  font-family: 'IBM Plex Mono', monospace; font-size: .65rem;
+  color: var(--muted); letter-spacing: .08em; text-transform: uppercase;
+}
+.pin-input-row { display: flex; gap: 8px; }
+.pin-input {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px; color: var(--text);
+  font-family: 'IBM Plex Mono', monospace; font-size: 1.1rem;
+  font-weight: 700; letter-spacing: .2em; outline: none;
+  font-size: max(1rem, 16px);
+  transition: border-color .15s;
+}
+.pin-input:focus { border-color: var(--accent); }
+.pin-input.error { border-color: var(--red); animation: shake .3s ease; }
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)}
+}
+
+.btn-login {
+  background: var(--accent); color: #fff; border: none;
+  border-radius: 8px; padding: 14px; font-family: 'IBM Plex Mono', monospace;
+  font-weight: 700; font-size: .9rem; cursor: pointer; letter-spacing: .05em;
+  transition: opacity .15s;
+}
+.btn-login:hover { opacity: .9; }
+.btn-login:disabled { opacity: .4; cursor: default; }
+
+.login-error {
+  font-family: 'IBM Plex Mono', monospace; font-size: .72rem;
+  color: var(--red); text-align: center; min-height: 18px;
+}
+.login-attempts {
+  font-family: 'IBM Plex Mono', monospace; font-size: .62rem;
+  color: var(--muted); text-align: center;
+}
+
+
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; gap: 8px; }
+.header-left { display: flex; flex-direction: column; min-width: 0; }
+.header-title { font-family: 'IBM Plex Mono', monospace; font-weight: 700; font-size: .9rem; letter-spacing: .12em; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+.fs-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; transition: background .3s; }
+.fs-dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.header-sub { font-size: .6rem; color: var(--muted); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+.clock { font-family: 'IBM Plex Mono', monospace; font-size: 1.2rem; font-weight: 700; flex-shrink: 0; }
+
+.log { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+.log::-webkit-scrollbar { width: 3px; }
+.log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.msg { display: flex; gap: 10px; align-items: flex-start; animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.msg-icon { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .7rem; flex-shrink: 0; margin-top: 2px; }
+.msg.user .msg-icon   { background: rgba(59,130,246,.15); color: var(--accent); }
+.msg.central .msg-icon{ background: rgba(16,185,129,.15);  color: var(--green); }
+.msg.system .msg-icon { background: rgba(245,158,11,.1);   color: var(--yellow); }
+.msg.alert .msg-icon  { background: rgba(239,68,68,.15);   color: var(--red); }
+.msg.ai .msg-icon     { background: rgba(139,92,246,.15);  color: var(--purple); }
+.msg-body { flex: 1; min-width: 0; }
+.msg-time { font-family:'IBM Plex Mono',monospace; font-size:.56rem; color: var(--muted); margin-bottom: 3px; }
+.msg-text { font-size: .85rem; line-height: 1.5; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; white-space: pre-wrap; }
+.msg.user .msg-text   { border-color: rgba(59,130,246,.2); }
+.msg.central .msg-text{ border-color: rgba(16,185,129,.2); }
+.msg.ai .msg-text     { border-color: rgba(139,92,246,.25); }
+.msg.alert .msg-text  { border-color: rgba(239,68,68,.3); background: rgba(239,68,68,.05); color: var(--red); }
+
+.bus-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; margin-top: 6px; display: flex; flex-direction: column; gap: 3px; border-left: 3px solid var(--green); }
+.bus-card.transito { border-left-color: var(--transito); }
+.bus-card-top { display: flex; justify-content: space-between; align-items: center; }
+.bus-card-empresa { font-weight: 700; font-size: .85rem; font-family: 'IBM Plex Mono', monospace; color: var(--green); }
+.bus-card.transito .bus-card-empresa { color: var(--transito); }
+.bus-card-interno { font-family: 'IBM Plex Mono', monospace; font-size: .7rem; background: var(--surface2); padding: 2px 7px; border-radius: 4px; }
+.bus-card-row { display: flex; gap: 10px; font-size: .75rem; color: var(--muted); }
+.bus-card-row span { color: var(--text); font-weight: 600; }
+.bus-card-countdown { font-family: 'IBM Plex Mono', monospace; font-size: .7rem; font-weight: 700; margin-top: 3px; padding: 3px 7px; border-radius: 4px; display: inline-block; background: rgba(16,185,129,.1); color: var(--green); }
+.bus-card-countdown.warn   { background: rgba(245,158,11,.1); color: var(--yellow); }
+.bus-card-countdown.urgent { background: rgba(239,68,68,.15); color: var(--red); animation: pulse .8s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+.transbordo-card { background: rgba(139,92,246,.06); border: 1px solid rgba(139,92,246,.25); border-radius: 8px; padding: 9px 11px; margin-top: 6px; }
+.transbordo-title { font-family: 'IBM Plex Mono', monospace; font-size: .7rem; color: var(--purple); font-weight: 700; margin-bottom: 4px; }
+
+.buses-strip { background: var(--surface); border-top: 1px solid var(--border); padding: 7px 14px; flex-shrink: 0; overflow-x: auto; display: flex; gap: 7px; align-items: center; }
+.buses-strip::-webkit-scrollbar { height: 0; }
+.strip-label { font-family:'IBM Plex Mono',monospace; font-size:.58rem; color:var(--muted); white-space:nowrap; flex-shrink:0; }
+.strip-bus { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; font-family: 'IBM Plex Mono', monospace; font-size: .64rem; white-space: nowrap; cursor: pointer; flex-shrink: 0; border-left: 3px solid var(--muted); line-height: 1.4; }
+.strip-bus.soon   { border-left-color: var(--yellow); }
+.strip-bus.urgent { border-left-color: var(--red); animation: pulse .8s infinite; }
+.strip-bus.ok     { border-left-color: var(--green); }
+.strip-bus.en-transito { border-left-color: var(--transito); }
+
+.mic-area { background: var(--surface); border-top: 1px solid var(--border); padding: 10px 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+.status-line { font-family: 'IBM Plex Mono', monospace; font-size: .68rem; color: var(--muted); text-align: center; min-height: 16px; transition: color .2s; }
+.status-line.listening  { color: var(--accent); }
+.status-line.processing { color: var(--yellow); }
+.status-line.speaking   { color: var(--green); }
+.status-line.thinking   { color: var(--purple); }
+
+.mic-btn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 1.6rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .2s; -webkit-tap-highlight-color: transparent; }
+.mic-btn.listening { border-color: var(--accent); background: rgba(59,130,246,.1); color: var(--accent); animation: micPulseBlue 1.5s ease-in-out infinite; }
+.mic-btn.command   { border-color: var(--red);    background: rgba(239,68,68,.15);  color: var(--red);    animation: micPulseRed .7s ease-in-out infinite; }
+.mic-btn.speaking  { border-color: var(--green);  background: rgba(16,185,129,.1);  color: var(--green); }
+.mic-btn.thinking  { border-color: var(--purple); background: rgba(139,92,246,.1);  color: var(--purple); }
+@keyframes micPulseBlue {
+  0%,100% { box-shadow: 0 0 0 7px rgba(59,130,246,.08), 0 0 0 14px rgba(59,130,246,.04); }
+  50%      { box-shadow: 0 0 0 12px rgba(59,130,246,.12), 0 0 0 22px rgba(59,130,246,.06); }
+}
+@keyframes micPulseRed {
+  0%,100% { box-shadow: 0 0 0 6px rgba(239,68,68,.15); }
+  50%      { box-shadow: 0 0 0 14px rgba(239,68,68,.25); }
+}
+.keyword-hint { font-family: 'IBM Plex Mono', monospace; font-size: .6rem; color: var(--muted); text-align: center; }
+.keyword-hint strong { color: var(--accent); }
+.interim-box { background: rgba(59,130,246,.05); border: 1px solid rgba(59,130,246,.15); border-radius: 6px; padding: 5px 11px; font-size: .76rem; color: rgba(226,234,248,.5); font-style: italic; min-height: 28px; width: 100%; text-align: center; font-family: 'IBM Plex Mono', monospace; display: none; }
+.interim-box.active { display: block; }
+.wa-link { display:inline-block; margin-top:6px; background: #25D366; color:#000; font-family:'IBM Plex Mono',monospace; font-size:.72rem; font-weight:700; padding:6px 12px; border-radius:6px; text-decoration:none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="header-title"><span class="fs-dot" id="fsDot"></span> CENTRAL</div>
+    <div class="header-sub">TERMINAL DE TRANSPORTES NEIVA</div>
+  </div>
+  <div class="clock" id="clock">--:--</div>
+</header>
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay">
+  <div class="login-logo">
+    <div class="login-logo-icon">⚡</div>
+    <div class="login-logo-title">CENTRAL</div>
+    <div class="login-logo-sub">TERMINAL DE TRANSPORTES NEIVA<br>Sistema de Despacho por Voz</div>
+  </div>
+
+  <div class="login-form">
+    <div>
+      <div class="login-user-label">Selecciona tu perfil</div>
+      <div class="login-user-btns" id="userBtns"></div>
+    </div>
+
+    <div class="login-divider"><span>luego ingresa tu PIN</span></div>
+
+    <div>
+      <div class="pin-label">PIN de acceso</div>
+      <div class="pin-input-row">
+        <input type="password" id="pinInput" class="pin-input"
+               placeholder="••••••" maxlength="12"
+               inputmode="numeric"
+               onkeydown="if(event.key==='Enter') doLogin()"
+               oninput="document.getElementById('loginError').textContent=''">
+      </div>
+    </div>
+
+    <button class="btn-login" id="btnLogin" onclick="doLogin()">INGRESAR →</button>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-attempts" id="loginAttempts"></div>
+  </div>
+</div>
+<!-- FIN LOGIN -->
+
+<div class="log" id="log"></div>
+
+<div class="buses-strip" id="busesStrip">
+  <span class="strip-label">ACTIVOS →</span>
+  <span style="font-size:.62rem;color:var(--muted);font-family:'IBM Plex Mono',monospace;">Sin buses registrados</span>
+</div>
+
+<div class="mic-area">
+  <div class="interim-box" id="interimBox"></div>
+  <div class="status-line" id="statusLine">Conectando a base de datos…</div>
+  <button class="mic-btn" id="micBtn" onclick="toggleListening()">🎤</button>
+  <div class="keyword-hint">Palabra clave: <strong>CENTRAL</strong> · Toca el mic para forzar</div>
+</div>
+
+<!-- LOGIN SCRIPT -->
+<script>
+// ═══════════════════════════════════════════
+// USUARIOS Y CREDENCIALES
+// Las contraseñas están hasheadas con SHA-256
+// Para cambiarlas: https://emn178.github.io/online-tools/sha256.html
+// ═══════════════════════════════════════════
+const USUARIOS = [
+  {
+    id: 'santiago',
+    nombre: 'Santiago',
+    rol: 'Auxiliar de Despacho · C4/C5',
+    // PIN: Terminal2024*
+    pinHash: '7f4218ea612fe3087aea1e8658cbd4e68a7c110c4176fe7ffbba0c099d3d4781',
+  },
+  {
+    id: 'auxiliar1',
+    nombre: 'Auxiliar T2',
+    rol: 'Auxiliar de Despacho',
+    // PIN: Neiva2024#
+    pinHash: '2f42db0ba6036ff85791b8edb7677aae4329672823a061a207ff0cabebdd36d0',
+  },
+  {
+    id: 'auxiliar2',
+    nombre: 'Auxiliar T3',
+    rol: 'Auxiliar de Despacho',
+    // PIN: Neiva2024#
+    pinHash: '2f42db0ba6036ff85791b8edb7677aae4329672823a061a207ff0cabebdd36d0',
+  },
+];
+
+// PIN compartido por defecto para todos: Terminal2024*
+// IMPORTANTE: Cambia los hashes arriba con tus PINs reales antes de publicar
+// Usa: https://emn178.github.io/online-tools/sha256.html
+
+const MAX_INTENTOS = 5;
+const BLOQUEO_MS = 5 * 60 * 1000; // 5 minutos
+
+const loginState = {
+  usuarioSeleccionado: null,
+  intentos: 0,
+  bloqueadoHasta: null,
+};
+
+// Renderizar botones de usuario
+function renderUserBtns() {
+  const c = document.getElementById('userBtns');
+  c.innerHTML = '';
+  USUARIOS.forEach(u => {
+    const btn = document.createElement('button');
+    btn.className = 'user-btn';
+    btn.innerHTML = `
+      <div class="user-avatar">${u.nombre[0].toUpperCase()}</div>
+      <div>
+        <div>${u.nombre}</div>
+        <div class="user-role">${u.rol}</div>
+      </div>`;
+    btn.onclick = () => {
+      document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      loginState.usuarioSeleccionado = u;
+      document.getElementById('pinInput').focus();
+    };
+    c.appendChild(btn);
+  });
+}
+
+// SHA-256 nativo del navegador
+async function sha256(message) {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function doLogin() {
+  const errorEl = document.getElementById('loginError');
+  const attEl   = document.getElementById('loginAttempts');
+  const pinEl   = document.getElementById('pinInput');
+
+  // Verificar bloqueo
+  if (loginState.bloqueadoHasta && Date.now() < loginState.bloqueadoHasta) {
+    const segs = Math.ceil((loginState.bloqueadoHasta - Date.now()) / 1000);
+    errorEl.textContent = `Bloqueado. Intenta en ${segs} segundos.`;
+    return;
+  }
+
+  if (!loginState.usuarioSeleccionado) {
+    errorEl.textContent = 'Selecciona tu perfil primero.';
+    return;
+  }
+  const pin = pinEl.value.trim();
+  if (!pin) { errorEl.textContent = 'Ingresa tu PIN.'; return; }
+
+  const hash = await sha256(pin);
+  const user = loginState.usuarioSeleccionado;
+
+  if (hash === user.pinHash) {
+    // ✅ ACCESO CONCEDIDO
+    document.getElementById('loginOverlay').classList.add('hidden');
+    sessionStorage.setItem('central_auth', JSON.stringify({ id: user.id, nombre: user.nombre, ts: Date.now() }));
+    iniciarApp(user);
+  } else {
+    // ❌ PIN INCORRECTO
+    loginState.intentos++;
+    pinEl.value = '';
+    pinEl.classList.add('error');
+    setTimeout(() => pinEl.classList.remove('error'), 400);
+
+    const restantes = MAX_INTENTOS - loginState.intentos;
+    if (restantes <= 0) {
+      loginState.bloqueadoHasta = Date.now() + BLOQUEO_MS;
+      loginState.intentos = 0;
+      errorEl.textContent = 'Demasiados intentos. Bloqueado 5 minutos.';
+      attEl.textContent = '';
+      // Countdown
+      const interval = setInterval(() => {
+        const segs = Math.ceil((loginState.bloqueadoHasta - Date.now()) / 1000);
+        if (segs <= 0) { clearInterval(interval); errorEl.textContent = ''; attEl.textContent = 'Puedes intentar de nuevo.'; }
+        else errorEl.textContent = `Bloqueado. Espera ${segs} segundos.`;
+      }, 1000);
+    } else {
+      errorEl.textContent = 'PIN incorrecto.';
+      attEl.textContent = `${restantes} intento${restantes!==1?'s':''} restante${restantes!==1?'s':''}`;
+    }
+  }
+}
+
+// Verificar si ya hay sesión activa (por si recarga la página)
+function checkSession() {
+  try {
+    const stored = sessionStorage.getItem('central_auth');
+    if (!stored) return false;
+    const { id, ts } = JSON.parse(stored);
+    // Sesión válida por 8 horas (un turno)
+    if (Date.now() - ts > 8 * 60 * 60 * 1000) { sessionStorage.removeItem('central_auth'); return false; }
+    const user = USUARIOS.find(u => u.id === id);
+    if (!user) return false;
+    document.getElementById('loginOverlay').classList.add('hidden');
+    iniciarApp(user);
+    return true;
+  } catch(e) { return false; }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderUserBtns();
+  if (!checkSession()) {
+    // Mostrar login
+    document.getElementById('pinInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+  }
+});
+</script>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, setDoc,
+  onSnapshot, query, orderBy, serverTimestamp, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCy2q1lvRzMpr2bA8FT3lm65R4ex-Yu7Bw",
+  authDomain: "terminal-d1cf2.firebaseapp.com",
+  projectId: "terminal-d1cf2",
+  storageBucket: "terminal-d1cf2.firebasestorage.app",
+  messagingSenderId: "993620948002",
+  appId: "1:993620948002:web:8dc18e335ec104ed0dc67b"
+});
+const db = getFirestore(app);
+
+window.fb = { db, collection, addDoc, doc, updateDoc, deleteDoc, setDoc, onSnapshot, query, orderBy, serverTimestamp, getDocs };
+window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<script>
+// ═══════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════
+const state = {
+  buses: [],
+  transbordos: [],
+  novedadesTurno: [],
+  vehiculosConocidos: {},
+  listening: false, speaking: false, thinking: false,
+  recognition: null,
+  alerted5: new Set(), alerted1: new Set(),
+  continuousMode: false,
+  pendingBus: null,
+  fbReady: false,
+};
+
+const WHATSAPP = "573104355700";
+
+// ═══════════════════════════════════════════
+// VOCABULARIO
+// ═══════════════════════════════════════════
+const EMPRESAS = {
+  'coomotor':'COOMOTOR','coo motor':'COOMOTOR',
+  'cootranshuila':'COOTRANSHUILA','coo transhuila':'COOTRANSHUILA','cotranshuila':'COOTRANSHUILA',
+  'cootranslaboyana':'COOTRANSLABOYANA','laboyana':'COOTRANSLABOYANA',
+  'flota huila':'FLOTA HUILA','flotahuila':'FLOTA HUILA',
+  'expreso la gaitana':'EXPRESO LA GAITANA','gaitana':'EXPRESO LA GAITANA',
+  'taxis verdes':'TAXIS VERDES',
+  'rapido tolima':'RAPIDO TOLIMA','rápido tolima':'RAPIDO TOLIMA',
+  'bolivariano':'BOLIVARIANO',
+  'cootransgar':'COOTRANSGAR',
+  'flota magdalena':'FLOTA MAGDALENA',
+  'transyari':'TRANSYARI',
+  'cootranscaqueta':'COOTRANSCAQUETA','cootranscaquetá':'COOTRANSCAQUETA',
+  'copetran':'COPETRAN',
+};
+const DESTINOS = {
+  'bogotá':'BOGOTÁ','bogota':'BOGOTÁ',
+  'florencia':'FLORENCIA','pitalito':'PITALITO',
+  'la plata':'LA PLATA','cali':'CALI',
+  'medellín':'MEDELLÍN','medellin':'MEDELLÍN',
+  'ibagué':'IBAGUÉ','ibague':'IBAGUÉ',
+  'san agustín':'SAN AGUSTÍN','san agustin':'SAN AGUSTÍN',
+  'acevedo':'ACEVEDO','mocoa':'MOCOA','pereira':'PEREIRA',
+  'manizales':'MANIZALES','puerto asís':'PUERTO ASÍS','puerto asis':'PUERTO ASÍS',
+  'saladoblanco':'SALADOBLANCO','palestina':'PALESTINA',
+  'popayán':'POPAYÁN','popayan':'POPAYÁN',
+  'cúcuta':'CÚCUTA','cucuta':'CÚCUTA','santa marta':'SANTA MARTA',
+};
+
+// ═══════════════════════════════════════════
+// RELOJ
+// ═══════════════════════════════════════════
+function updateClock() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+}
+setInterval(updateClock, 1000); updateClock();
+
+function formatTime(d) {
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function getTurno() {
+  const h = new Date().getHours();
+  return h >= 6 && h < 14 ? 'T1' : h >= 14 && h < 22 ? 'T2' : 'T3';
+}
+
+// ═══════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════
+window.addEventListener('firebase-ready', async () => {
+  state.fbReady = true;
+  document.getElementById('fsDot').classList.add('on');
+  const { db, collection, onSnapshot, query, orderBy, getDocs } = window.fb;
+
+  // Escucha en tiempo real de buses activos
+  onSnapshot(query(collection(db, 'buses'), orderBy('salida', 'asc')), snap => {
+    state.buses = snap.docs.map(d => {
+      const data = d.data();
+      return { ...data, firestoreId: d.id,
+        salida: data.salida?.toDate ? data.salida.toDate() : new Date(data.salida) };
+    });
+    updateStrip();
+  });
+
+  // Cargar vehículos conocidos
+  try {
+    const snap = await getDocs(collection(db, 'vehiculos'));
+    snap.forEach(d => { state.vehiculosConocidos[d.id] = d.data(); });
+  } catch(e) {}
+
+  setStatus('Di "Central" para activar', '');
+  addMsg('central', 'Base de datos conectada. Central listo para operar.');
+});
+
+async function fbAddBus(bus) {
+  const { db, collection, addDoc, serverTimestamp } = window.fb;
+  const ref = await addDoc(collection(db, 'buses'), {
+    interno: bus.interno || null, placa: bus.placa || null,
+    empresa: bus.empresa, destino: bus.destino,
+    origenViaje: bus.origenViaje || null,
+    tipo: bus.tipo, salida: bus.salida,
+    estado: 'activo', creado: serverTimestamp(),
+  });
+  return ref.id;
+}
+async function fbUpdateBus(id, fields) {
+  const { db, doc, updateDoc } = window.fb;
+  await updateDoc(doc(db, 'buses', id), fields);
+}
+async function fbDeleteBus(id) {
+  const { db, doc, deleteDoc } = window.fb;
+  await deleteDoc(doc(db, 'buses', id));
+}
+async function fbAddTransbordo(t) {
+  const { db, collection, addDoc, serverTimestamp } = window.fb;
+  await addDoc(collection(db, 'transbordos'), { ...t, turno: getTurno(), fecha: new Date().toISOString().slice(0,10), creado: serverTimestamp() });
+}
+async function fbAddNovedad(n) {
+  const { db, collection, addDoc, serverTimestamp } = window.fb;
+  await addDoc(collection(db, 'novedades'), { ...n, turno: getTurno(), fecha: new Date().toISOString().slice(0,10), creado: serverTimestamp() });
+}
+async function fbUpsertVehiculo(interno, data) {
+  if (!interno) return;
+  const { db, doc, updateDoc, setDoc } = window.fb;
+  const vRef = doc(db, 'vehiculos', interno);
+  const prev = state.vehiculosConocidos[interno] || {};
+  const payload = { ...prev, ...data, interno, ultimaVez: new Date().toISOString(), vecesVisto: (prev.vecesVisto||0)+1 };
+  try { await updateDoc(vRef, payload); } catch(e) { await setDoc(vRef, { ...payload, primeraVez: new Date().toISOString() }); }
+  state.vehiculosConocidos[interno] = payload;
+}
+
+// ═══════════════════════════════════════════
+// LOG VISUAL
+// ═══════════════════════════════════════════
+function addMsg(type, text, extraHtml='') {
+  const log = document.getElementById('log');
+  const icons = { user:'🎙', central:'⚡', system:'ℹ', alert:'🔔', ai:'✨' };
+  const labels = { user:'Tú', central:'Central', system:'Sistema', alert:'ALERTA', ai:'Central · IA' };
+  const n = new Date();
+  const t = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}`;
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.innerHTML = `
+    <div class="msg-icon">${icons[type]||'•'}</div>
+    <div class="msg-body">
+      <div class="msg-time">${labels[type]||type} · ${t}</div>
+      <div class="msg-text">${text}${extraHtml}</div>
+    </div>`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function renderBusCard(bus) {
+  const mins = Math.round((bus.salida - new Date()) / 60000);
+  let cdClass = 'ok', cdTxt = `Sale en ${mins} min`;
+  if (mins <= 1)  { cdClass='urgent'; cdTxt='¡SALE YA!'; }
+  else if (mins<=5){ cdClass='warn';  cdTxt=`Sale en ${mins} min ⚠️`; }
+  const tc = bus.tipo==='transito' ? 'transito' : '';
+  const tipoLbl = bus.tipo==='transito' ? `TRÁNSITO${bus.origenViaje?' · desde '+bus.origenViaje:''}` : 'LOCAL';
+  return `<div class="bus-card ${tc}">
+    <div class="bus-card-top">
+      <div class="bus-card-empresa">${bus.empresa}</div>
+      ${bus.interno ? `<div class="bus-card-interno">N° ${bus.interno}</div>` : ''}
+    </div>
+    <div class="bus-card-row">Destino: <span>${bus.destino}</span></div>
+    <div class="bus-card-row">Tipo: <span>${tipoLbl}</span></div>
+    <div class="bus-card-row">Salida: <span>${formatTime(bus.salida)}</span></div>
+    <div class="bus-card-countdown ${cdClass}">${cdTxt}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// STRIP
+// ═══════════════════════════════════════════
+function updateStrip() {
+  const strip = document.getElementById('busesStrip');
+  if (!state.buses.length) {
+    strip.innerHTML = `<span class="strip-label">ACTIVOS →</span><span style="font-size:.62rem;color:var(--muted);font-family:'IBM Plex Mono',monospace;">Sin buses registrados</span>`;
+    return;
+  }
+  const now = new Date();
+  let html = '<span class="strip-label">ACTIVOS →</span>';
+  state.buses.forEach(b => {
+    const mins = Math.round((b.salida - now)/60000);
+    let cls = mins<=1?'urgent':mins<=5?'soon':'ok';
+    if (b.tipo==='transito') cls += ' en-transito';
+    const lbl = mins<0?'SALIÓ':mins===0?'AHORA':`${mins}m`;
+    html += `<div class="strip-bus ${cls}" onclick="speakBusStatus('${b.firestoreId}')">
+      ${b.interno?'#'+b.interno+' ':''}${b.empresa.split(' ')[0]} → ${b.destino.split(' ')[0]}<br>
+      <strong>${lbl}</strong></div>`;
+  });
+  strip.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════
+// ALERTAS AUTOMÁTICAS
+// ═══════════════════════════════════════════
+setInterval(() => {
+  updateStrip();
+  const now = new Date();
+  state.buses.forEach(b => {
+    const mins = (b.salida - now)/60000;
+    const k = b.firestoreId;
+    if (mins<=5 && mins>0 && !state.alerted5.has(k)) {
+      state.alerted5.add(k);
+      const m = `Faltan 5 minutos. ${b.empresa}${b.interno?' interno '+b.interno:''} destino ${b.destino}, sale a las ${formatTime(b.salida)}.`;
+      addMsg('alert', '⚠️ '+m); speak(m, true);
+    }
+    if (mins<=1 && mins>0 && !state.alerted1.has(k)) {
+      state.alerted1.add(k);
+      const m = `Un minuto. ${b.empresa}${b.interno?' interno '+b.interno:''} destino ${b.destino}. Organizar pasajeros ya.`;
+      addMsg('alert', '🔴 '+m); speak(m, true);
+    }
+  });
+}, 15000);
+
+// ═══════════════════════════════════════════
+// VOZ SÍNTESIS
+// ═══════════════════════════════════════════
+function speak(text, urgent=false) {
+  if (!window.speechSynthesis) return;
+  const clean = text.replace(/[*_#•→]/g,'');
+  speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(clean);
+  utt.lang='es-CO'; utt.rate=urgent?1.1:.95; utt.pitch=1; utt.volume=1;
+  const v = speechSynthesis.getVoices();
+  const esV = v.find(x=>x.lang.startsWith('es'))||v[0];
+  if (esV) utt.voice=esV;
+  utt.onstart = () => {
+    state.speaking=true;
+    setMicState('speaking');
+    setStatus('Respondiendo…','speaking');
+    // Pausar mic mientras habla para no escucharse a sí mismo
+    voice.pause();
+  };
+  utt.onend = () => {
+    state.speaking=false;
+    // Volver a escucha pasiva tras responder
+    setTimeout(() => {
+      if (voice.active) {
+        setMicState('passive');
+        setStatus('Escuchando… di "Central"','listening');
+        voice.resume();
+      }
+    }, 600);
+  };
+  utt.onerror = () => {
+    state.speaking=false;
+    if (voice.active) { setMicState('passive'); voice.resume(); }
+  };
+  speechSynthesis.speak(utt);
+}
+
+// ═══════════════════════════════════════════
+// MOTOR DE VOZ — ROBUSTO PARA CHROME ANDROID
+// ═══════════════════════════════════════════
+// Chrome Android tiene dos problemas:
+//   1. `continuous:true` se detiene solo después de ~5s de silencio
+//   2. No puede escuchar con pantalla bloqueada
+// Solución: recrear la instancia cada vez que se detiene + WakeLock
+
+const voice = {
+  active: false,       // el usuario activó el sistema
+  rec: null,           // instancia actual de SpeechRecognition
+  restartTimer: null,  // timer de seguridad para reinicio
+  wakeLock: null,      // WakeLock para mantener pantalla
+  // MODO: 'passive' = esperando "Central" | 'command' = capturando comando
+  mode: 'passive',
+};
+
+function setMicState(state_) {
+  const btn = document.getElementById('micBtn');
+  btn.className = 'mic-btn';
+  if (state_ === 'passive')   { btn.classList.add('listening');  btn.textContent = '🎤'; }
+  if (state_ === 'command')   { btn.classList.add('command');    btn.textContent = '🔴'; }
+  if (state_ === 'speaking')  { btn.classList.add('speaking');   btn.textContent = '🔊'; }
+  if (state_ === 'thinking')  { btn.classList.add('thinking');   btn.textContent = '✨'; }
+  if (state_ === 'off')       { btn.textContent = '🎤'; }
+}
+
+function setStatus(t, cls) {
+  const el=document.getElementById('statusLine');
+  el.textContent=t; el.className='status-line'+(cls?' '+cls:'');
+}
+
+// Crear y arrancar una instancia fresca de SpeechRecognition
+function voiceCreateAndStart() {
+  if (!voice.active || state.speaking || state.thinking) return;
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+
+  // Matar instancia anterior limpiamente
+  if (voice.rec) {
+    try { voice.rec.onend=null; voice.rec.onerror=null; voice.rec.onresult=null; voice.rec.abort(); } catch(e){}
+    voice.rec = null;
+  }
+  clearTimeout(voice.restartTimer);
+
+  const rec = new SR();
+  // Chrome Android ignora continuous:true pero lo ponemos igual
+  rec.lang = 'es-CO';
+  rec.continuous = false;      // false = más compatible con Chrome Android
+  rec.interimResults = true;
+  rec.maxAlternatives = 2;
+  voice.rec = rec;
+
+  rec.onstart = () => {
+    state.listening = true;
+    clearTimeout(voice.restartTimer);
+    // Timer de seguridad: si en 12s no para solo, lo reiniciamos
+    voice.restartTimer = setTimeout(() => {
+      try { rec.stop(); } catch(e){}
+    }, 12000);
+  };
+
+  rec.onresult = (event) => {
+    let interim = '', final = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    const interimBox = document.getElementById('interimBox');
+    if (interim) { interimBox.textContent = interim; interimBox.classList.add('active'); }
+    if (final) {
+      interimBox.textContent = '';
+      interimBox.classList.remove('active');
+      handleTranscript(final.trim().toLowerCase());
+    }
+  };
+
+  rec.onerror = (e) => {
+    // 'no-speech' es normal, simplemente reiniciar
+    // 'aborted' ocurre cuando lo paramos nosotros, ignorar
+    if (e.error === 'not-allowed') {
+      voice.active = false;
+      setMicState('off');
+      setStatus('Permiso de micrófono denegado','');
+      addMsg('system','Permiso de micrófono denegado. Ve a Ajustes del sitio en Chrome y permite el micrófono.');
+    }
+  };
+
+  rec.onend = () => {
+    state.listening = false;
+    clearTimeout(voice.restartTimer);
+    document.getElementById('interimBox').classList.remove('active');
+    // Reinicio automático si seguimos activos y no estamos hablando/pensando
+    if (voice.active && !state.speaking && !state.thinking) {
+      voice.restartTimer = setTimeout(voiceCreateAndStart, 250);
+    }
+  };
+
+  try { rec.start(); } catch(e) {
+    // Si ya está corriendo, esperar un poco
+    voice.restartTimer = setTimeout(voiceCreateAndStart, 500);
+  }
+}
+
+// Lógica de keyword + comando en el transcript
+function handleTranscript(raw) {
+  const interimBox = document.getElementById('interimBox');
+  interimBox.textContent = '';
+  interimBox.classList.remove('active');
+
+  if (voice.mode === 'passive') {
+    // Detectar palabra clave "central"
+    if (raw.includes('central')) {
+      voice.mode = 'command';
+      setMicState('command');
+      setStatus('Escuchando comando…','listening');
+      // El texto después de "central" puede ya contener el comando
+      const idx = raw.indexOf('central');
+      const after = raw.slice(idx + 7).trim();
+      if (after.length > 3) {
+        // Ya vino el comando en el mismo utterance
+        commitCommand(after);
+      }
+      // Si no, el siguiente ciclo capturará el comando
+    }
+    // cualquier otra cosa en modo pasivo se ignora silenciosamente
+  } else if (voice.mode === 'command') {
+    // Capturamos lo que sea como comando
+    commitCommand(raw);
+  }
+}
+
+function commitCommand(text) {
+  voice.mode = 'passive';
+  setMicState('passive');
+  if (!text || text.length < 2) return;
+  processTranscript('central ' + text);
+}
+
+// Pausar/reanudar el loop de escucha (usado mientras habla)
+voice.pause = () => {
+  if (voice.rec) try { voice.rec.abort(); } catch(e){}
+  clearTimeout(voice.restartTimer);
+  state.listening = false;
+};
+voice.resume = () => {
+  if (voice.active && !state.speaking && !state.thinking) {
+    voice.restartTimer = setTimeout(voiceCreateAndStart, 300);
+  }
+};
+
+// WakeLock — mantener pantalla encendida
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    voice.wakeLock = await navigator.wakeLock.request('screen');
+    voice.wakeLock.addEventListener('release', () => {
+      // Si se libera (ej. al volver de background), re-adquirir
+      if (voice.active) setTimeout(requestWakeLock, 1000);
+    });
+  } catch(e) { console.warn('WakeLock no disponible:', e.message); }
+}
+
+// Botón principal
+function toggleListening() {
+  if (!voice.active) {
+    // ACTIVAR
+    voice.active = true;
+    voice.mode = 'passive';
+    setMicState('passive');
+    setStatus('Escuchando… di "Central"','listening');
+    requestWakeLock();
+    voiceCreateAndStart();
+    addMsg('system','Micrófono activo. Di <strong>"Central"</strong> seguido de tu mensaje.');
+  } else {
+    // DESACTIVAR
+    voice.active = false;
+    voice.mode = 'passive';
+    clearTimeout(voice.restartTimer);
+    if (voice.rec) try { voice.rec.abort(); } catch(e){}
+    if (voice.wakeLock) try { voice.wakeLock.release(); } catch(e){}
+    state.listening = false;
+    setMicState('off');
+    setStatus('Toca el micrófono para activar','');
+  }
+}
+
+// ═══════════════════════════════════════════
+// EXTRACTORES COMUNES
+// ═══════════════════════════════════════════
+function extraerEmpresa(text) { for (const [k,v] of Object.entries(EMPRESAS)) if (text.includes(k)) return v; return null; }
+function extraerDestino(text) { for (const [k,v] of Object.entries(DESTINOS)) if (text.includes(k)) return v; return null; }
+function extraerInterno(text) {
+  const m = text.match(/(?:interno|n[uú]mero interno|carro|veh[ií]culo|bus n[uú]mero|número)\s*#?\s*(\d{1,6})/);
+  if (m) return m[1];
+  const m2 = text.match(/\b(\d{3,6})\b(?!\s*(?:minutos?|min|horas?|km))/);
+  return m2 ? m2[1] : null;
+}
+function extraerMinutos(text) {
+  const m = text.match(/(\d+)\s*(?:minutos?|min)/);
+  return m ? parseInt(m[1]) : null;
+}
+
+// ═══════════════════════════════════════════
+// PARSER PRINCIPAL
+// (recibe texto ya limpio, sin "central" al inicio)
+// ═══════════════════════════════════════════
+function processTranscript(raw) {
+  // raw llega como "central <comando>" desde commitCommand o desde el engine
+  const idx = raw.indexOf('central');
+  const text = idx >= 0 ? raw.slice(idx + 7).trim() : raw.trim();
+
+  addMsg('user', raw);
+  setStatus('Procesando…','processing');
+
+  if (!text || text.length < 2) {
+    const r='Central activo. ¿Cuál es la novedad?';
+    addMsg('central',r); speak(r); return;
+  }
+
+  if (state.pendingBus) { completarPendiente(text); return; }
+
+  const cmd = parseCommand(text);
+  if (cmd) executeCommand(cmd, text);
+  else consultarIA(text);
+}
+
+function parseCommand(text) {
+  if (/lleg[oó]|acaba de llegar|entr[oó]|registrar bus|nuevo bus/.test(text))
+    return { tipo:'llegada' };
+  if (/\b(reporte|resumen|cu[aá]ntos buses|estado)\b/.test(text))
+    return { tipo:'consulta' };
+  if (/pr[oó]ximo|siguiente|cu[aá]ndo sale/.test(text))
+    return { tipo:'proximo' };
+  if (/despach[oó]|sali[oó] el bus|quitar bus|eliminar bus/.test(text))
+    return { tipo:'despacho' };
+  if (/reprogramar|cambiar hora|nueva hora/.test(text))
+    return { tipo:'reprogramar' };
+  if (/transbordo|trasbordo|cambio de bus|pasajeros? (?:a|para) otro/.test(text))
+    return { tipo:'transbordo' };
+  if (/novedad|retraso|accidente|varad[oa]|aver[ií]a|da[ñn]o|problema con/.test(text))
+    return { tipo:'novedad' };
+  if (/informe|enviar reporte|cerrar turno|reporte.*whats?app/.test(text))
+    return { tipo:'informe' };
+  return null;
+}
+
+function executeCommand(cmd, text) {
+  const fns = {
+    llegada: ()=>registrarBus(text),
+    consulta: darReporte,
+    proximo: ()=>darProximo(text),
+    despacho: ()=>despacharBus(text),
+    reprogramar: ()=>reprogramarBus(text),
+    transbordo: ()=>registrarTransbordo(text),
+    novedad: ()=>registrarNovedad(text),
+    informe: generarInforme,
+  };
+  (fns[cmd.tipo]||(() => consultarIA(text)))();
+}
+
+// ═══════════════════════════════════════════
+// REGISTRO DE BUS
+// ═══════════════════════════════════════════
+function registrarBus(text) {
+  const empresa = extraerEmpresa(text);
+  const interno = extraerInterno(text);
+  const minutos = extraerMinutos(text);
+
+  // Tipo: tránsito o local
+  let tipo='local', origenViaje=null;
+  if (/tr[aá]nsito|de paso|viene de|pasando/.test(text)) {
+    tipo='transito';
+    const m = text.match(/(?:viene de|desde)\s+([a-záéíóúñ ]+?)(?:\s+(?:con|y|hacia|sale|ruta|,)|$)/);
+    if (m) origenViaje = m[1].trim().toUpperCase();
+  }
+
+  // Destino: buscar tras "ruta", "destino", "hacia", "para"
+  let destino = null;
+  const dm = text.match(/(?:ruta|destino|hacia|para|con destino(?: a)?)\s+([a-záéíóúñ ]+?)(?:\s+(?:sale|en \d|interno|,)|$)/);
+  if (dm) destino = extraerDestino(dm[1]) || dm[1].trim().toUpperCase();
+  else destino = extraerDestino(text);
+
+  // ¿Vehículo conocido? Completar datos si faltan
+  let conocido = null;
+  if (interno && state.vehiculosConocidos[interno]) {
+    conocido = state.vehiculosConocidos[interno];
+    if (!empresa && conocido.empresa) {}  // usará empresa conocida al finalizar
+    if (!destino && conocido.destinoFrecuente) destino = conocido.destinoFrecuente;
+  }
+
+  if (!empresa && !conocido?.empresa && !destino) {
+    const r='No identifiqué empresa ni destino. Di algo como: "Central, llegó el bus de Coomotor, ruta Bogotá, interno 142, sale en 15 minutos".';
+    addMsg('central',r); speak(r); return;
+  }
+
+  if (!minutos) {
+    state.pendingBus = { empresa: empresa||conocido?.empresa||null, destino, interno, tipo, origenViaje };
+    const r=`Registrando ${(empresa||conocido?.empresa||'bus')}${destino?' a '+destino:''}${interno?' interno '+interno:''}. ¿En cuántos minutos sale?`;
+    addMsg('central',r); speak(r); return;
+  }
+
+  finalizarBus({ empresa: empresa||conocido?.empresa||'SIN EMPRESA', destino: destino||'SIN DESTINO', interno, tipo, origenViaje, minutos });
+}
+
+function completarPendiente(text) {
+  const minutos = extraerMinutos(text);
+  const interno = extraerInterno(text) || state.pendingBus.interno;
+  if (!minutos) {
+    const r='No escuché los minutos. ¿En cuántos minutos sale?';
+    addMsg('central',r); speak(r); return;
+  }
+  finalizarBus({ ...state.pendingBus, interno, minutos });
+  state.pendingBus=null;
+}
+
+async function finalizarBus({ empresa, destino, interno, tipo, origenViaje, minutos }) {
+  const salida = new Date(Date.now() + minutos*60000);
+  const bus = { empresa, destino, interno:interno||null, tipo:tipo||'local', origenViaje:origenViaje||null, salida };
+  let fid = null;
+  if (state.fbReady) {
+    try {
+      fid = await fbAddBus(bus);
+      if (interno) await fbUpsertVehiculo(interno, { empresa, destinoFrecuente: destino });
+    } catch(e) { addMsg('system','⚠️ Error guardando en Firestore: '+e.message); }
+  } else {
+    bus.firestoreId='local_'+Date.now(); state.buses.push(bus); updateStrip();
+  }
+  bus.firestoreId = fid || bus.firestoreId;
+  const tipoTxt = tipo==='transito' ? `en tránsito${origenViaje?' desde '+origenViaje:''}` : 'local';
+  const r=`Registrado. ${empresa}${interno?' interno '+interno:''}, destino ${destino}, ${tipoTxt}. Sale a las ${formatTime(salida)}, en ${minutos} minutos. Te aviso cuando falten 5 minutos.`;
+  addMsg('central', r, renderBusCard({...bus, firestoreId: fid}));
+  speak(r);
+}
+
+// ═══════════════════════════════════════════
+// REPORTE GENERAL
+// ═══════════════════════════════════════════
+function darReporte() {
+  if (!state.buses.length) { const r='No hay buses activos en este momento.'; addMsg('central',r); speak(r); return; }
+  const now=new Date();
+  let txt=`Hay ${state.buses.length} bus${state.buses.length!==1?'es':''} activo${state.buses.length!==1?'s':''}. `;
+  state.buses.forEach(b=>{
+    const m=Math.round((b.salida-now)/60000);
+    txt+=`${b.empresa}${b.interno?' interno '+b.interno:''} a ${b.destino}, ${m>0?'sale en '+m+' minutos':'ya salió'}. `;
+  });
+  addMsg('central',txt); speak(txt);
+}
+
+// ═══════════════════════════════════════════
+// PRÓXIMO
+// ═══════════════════════════════════════════
+function darProximo(text) {
+  const empresa=extraerEmpresa(text), destino=extraerDestino(text);
+  const now=new Date();
+  let c=state.buses.filter(b=>b.salida>now);
+  if (empresa) c=c.filter(b=>b.empresa===empresa);
+  if (destino) c=c.filter(b=>b.destino===destino);
+  if (!c.length) { const r='No encontré buses próximos con esos criterios.'; addMsg('central',r); speak(r); return; }
+  const next=c[0];
+  const m=Math.round((next.salida-now)/60000);
+  const r=`El próximo es ${next.empresa}${next.interno?' interno '+next.interno:''}, destino ${next.destino}, sale a las ${formatTime(next.salida)}, en ${m} minutos.`;
+  addMsg('central', r, renderBusCard(next)); speak(r);
+}
+
+// ═══════════════════════════════════════════
+// DESPACHAR
+// ═══════════════════════════════════════════
+async function despacharBus(text) {
+  const empresa=extraerEmpresa(text), destino=extraerDestino(text), interno=extraerInterno(text);
+  let t=null;
+  if (interno) t=state.buses.find(b=>b.interno===interno);
+  else if (empresa&&destino) t=state.buses.find(b=>b.empresa===empresa&&b.destino===destino);
+  else if (empresa) t=state.buses.find(b=>b.empresa===empresa);
+  else t=state.buses[0];
+  if (!t) { const r='No encontré el bus para despachar.'; addMsg('central',r); speak(r); return; }
+  if (state.fbReady && t.firestoreId) try { await fbDeleteBus(t.firestoreId); } catch(e){}
+  else { state.buses=state.buses.filter(b=>b!==t); updateStrip(); }
+  const r=`${t.empresa}${t.interno?' interno '+t.interno:''} destino ${t.destino} despachado y removido de la plataforma.`;
+  addMsg('central',r); speak(r);
+}
+
+// ═══════════════════════════════════════════
+// REPROGRAMAR
+// ═══════════════════════════════════════════
+async function reprogramarBus(text) {
+  const empresa=extraerEmpresa(text), interno=extraerInterno(text), minutos=extraerMinutos(text);
+  let t=null;
+  if (interno) t=state.buses.find(b=>b.interno===interno);
+  else if (empresa) t=state.buses.find(b=>b.empresa===empresa);
+  if (!t||!minutos) { const r='Para reprogramar di: "Central, reprogramar interno 142, sale en 20 minutos".'; addMsg('central',r); speak(r); return; }
+  const nueva=new Date(Date.now()+minutos*60000);
+  if (state.fbReady&&t.firestoreId) try { await fbUpdateBus(t.firestoreId,{salida:nueva}); } catch(e){}
+  else { t.salida=nueva; updateStrip(); }
+  state.alerted5.delete(t.firestoreId); state.alerted1.delete(t.firestoreId);
+  const r=`Reprogramado. ${t.empresa}${t.interno?' interno '+t.interno:''} ahora sale a las ${formatTime(nueva)}, en ${minutos} minutos.`;
+  addMsg('central',r); speak(r);
+}
+
+// ═══════════════════════════════════════════
+// TRANSBORDO
+// ═══════════════════════════════════════════
+async function registrarTransbordo(text) {
+  const interno=extraerInterno(text);
+  const empresas=[];
+  for (const [k,v] of Object.entries(EMPRESAS)) if (text.includes(k)&&!empresas.includes(v)) empresas.push(v);
+  let motivo='No especificado';
+  const mm=text.match(/motivo\s+([a-záéíóúñ ]+?)(?:\.|$)/);
+  if (mm) motivo=mm[1].trim();
+  else if (/varad[oa]/.test(text)) motivo='Vehículo varado';
+  else if (/da[ñn]o|aver[ií]a/.test(text)) motivo='Daño mecánico';
+  else if (/lleno|sin cupo/.test(text)) motivo='Sin cupo';
+  else if (/retraso|demora/.test(text)) motivo='Retraso';
+
+  const tr={ interno:interno||'SIN DATO', empresaOrigen:empresas[0]||'SIN DATO', empresaDestino:empresas[1]||'SIN DATO', motivo, hora:formatTime(new Date()) };
+  state.transbordos.push(tr);
+  if (state.fbReady) try { await fbAddTransbordo(tr); } catch(e){}
+  const r=`Transbordo registrado. Interno ${tr.interno}${tr.empresaOrigen!=='SIN DATO'?' de '+tr.empresaOrigen:''}${tr.empresaDestino!=='SIN DATO'?' a '+tr.empresaDestino:''}. Motivo: ${motivo}. Guardado en turno ${getTurno()}.`;
+  addMsg('central', r, `<div class="transbordo-card"><div class="transbordo-title">⇄ TRANSBORDO · ${tr.hora}</div>
+    <div class="bus-card-row">Interno: <span>${tr.interno}</span></div>
+    <div class="bus-card-row">De: <span>${tr.empresaOrigen}</span> → <span>${tr.empresaDestino}</span></div>
+    <div class="bus-card-row">Motivo: <span>${motivo}</span></div></div>`);
+  speak(r);
+}
+
+// ═══════════════════════════════════════════
+// NOVEDAD
+// ═══════════════════════════════════════════
+async function registrarNovedad(text) {
+  let tipo='Novedad general';
+  if (/accidente/.test(text)) tipo='Accidente';
+  else if (/retraso|demora/.test(text)) tipo='Retraso';
+  else if (/varad[oa]/.test(text)) tipo='Vehículo varado';
+  else if (/da[ñn]o|aver[ií]a/.test(text)) tipo='Daño mecánico';
+  const empresa=extraerEmpresa(text), interno=extraerInterno(text);
+  const nov={ tipo, descripcion:text, empresa:empresa||null, interno:interno||null, hora:formatTime(new Date()) };
+  state.novedadesTurno.push(nov);
+  if (state.fbReady) try { await fbAddNovedad(nov); } catch(e){}
+  const r=`Novedad registrada: ${tipo}${empresa?' — '+empresa:''}${interno?' interno '+interno:''}. Incluida en el informe del turno.`;
+  addMsg('alert', '⚠️ '+r); speak(r);
+}
+
+// ═══════════════════════════════════════════
+// INFORME WHATSAPP
+// ═══════════════════════════════════════════
+function generarInforme() {
+  const turno=getTurno(), fecha=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'}), hora=formatTime(new Date());
+  let txt=`*INFORME DE TURNO — TERMINAL NEIVA*\nTurno: ${turno} · Fecha: ${fecha} · Hora: ${hora}\n\n`;
+  txt+=`*BUSES ACTIVOS:* ${state.buses.length}\n`;
+  state.buses.slice(0,10).forEach(b=>{ txt+=`• ${b.empresa}${b.interno?' #'+b.interno:''} → ${b.destino} (${formatTime(b.salida)}) [${b.tipo==='transito'?'TRÁNSITO':'LOCAL'}]\n`; });
+  txt+=`\n*TRANSBORDOS:* ${state.transbordos.length}\n`;
+  if (state.transbordos.length) state.transbordos.forEach(t=>{ txt+=`• Interno ${t.interno}: ${t.empresaOrigen} → ${t.empresaDestino} | ${t.motivo} | ${t.hora}\n`; });
+  else txt+=`Sin transbordos.\n`;
+  txt+=`\n*NOVEDADES:* ${state.novedadesTurno.length}\n`;
+  if (state.novedadesTurno.length) state.novedadesTurno.forEach(n=>{ txt+=`• [${n.hora}] ${n.tipo}${n.empresa?' - '+n.empresa:''}${n.interno?' #'+n.interno:''}\n`; });
+  else txt+=`Sin novedades.\n`;
+  txt+=`\n_Central — Terminal de Transportes Neiva_`;
+  const url=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(txt)}`;
+  addMsg('central','Informe listo. Toca para enviarlo por WhatsApp.',`<br><a href="${url}" target="_blank" class="wa-link">📲 Enviar por WhatsApp</a>`);
+  speak(`Informe del turno ${turno} listo. ${state.transbordos.length} transbordos, ${state.novedadesTurno.length} novedades. Toca el enlace para enviarlo.`);
+  window.open(url,'_blank');
+}
+
+// ═══════════════════════════════════════════
+// CAPA 2 — IA LIBRE (Claude)
+// ═══════════════════════════════════════════
+async function consultarIA(text) {
+  state.thinking=true;
+  setMicState('thinking');
+  voice.pause();
+  setStatus('Pensando…','thinking');
+
+  const ctx = {
+    horaActual: formatTime(new Date()),
+    turno: getTurno(),
+    busesActivos: state.buses.map(b=>({ empresa:b.empresa, destino:b.destino, interno:b.interno, tipo:b.tipo, salida:formatTime(b.salida), minutosParaSalir:Math.round((b.salida-new Date())/60000) })),
+    transbordos: state.transbordos,
+    novedades: state.novedadesTurno,
+    vehiculosConocidos: Object.entries(state.vehiculosConocidos).map(([k,v])=>({ interno:k, empresa:v.empresa, vecesVisto:v.vecesVisto, destinoFrecuente:v.destinoFrecuente })),
+  };
+
+  const system=`Eres "Central", asistente operativo de voz del Terminal de Transportes de Neiva, Colombia.
+Hablas con el auxiliar de despacho en plataforma, quien usa audífonos bluetooth.
+Responde SIEMPRE en español colombiano natural, breve y directo (2-4 frases máximo).
+Tu respuesta se convierte a voz: NO uses asteriscos, guiones, markdown, ni listas. Habla como un compañero experto.
+Tienes acceso al estado operativo actual en JSON. Úsalo para dar respuestas precisas sobre buses, patrones, estadísticas o análisis.
+Si no tienes suficientes datos para un análisis, dilo honestamente y sugiere qué datos necesitarías.
+Comandos clave que reconoces si el usuario los menciona informalmente: registrar bus, despachar, reprogramar, transbordo, novedad, informe de turno.`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-6",
+        max_tokens:500,
+        system,
+        messages:[{ role:"user", content:`Estado operativo:\n${JSON.stringify(ctx,null,2)}\n\nMensaje del auxiliar: "${text}"` }]
+      })
+    });
+    const data=await res.json();
+    const aiText=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim()||'No pude procesar la consulta en este momento.';
+    state.thinking=false;
+    setMicState('passive');
+    addMsg('ai', aiText); speak(aiText);
+  } catch(e) {
+    state.thinking=false;
+    setMicState('passive');
+    voice.resume();
+    const r='No pude conectarme con el módulo de inteligencia. Intenta de nuevo.';
+    addMsg('system',r); speak(r);
+  }
+}
+
+// ═══════════════════════════════════════════
+// STATUS DESDE STRIP
+// ═══════════════════════════════════════════
+function speakBusStatus(fid) {
+  const b=state.buses.find(x=>x.firestoreId===fid); if (!b) return;
+  const m=Math.round((b.salida-new Date())/60000);
+  const t=`${b.empresa}${b.interno?' interno '+b.interno:''} destino ${b.destino}. Sale a las ${formatTime(b.salida)}, ${m>0?'en '+m+' minutos':'ya salió'}.`;
+  addMsg('central',t,renderBusCard(b)); speak(t);
+}
+
+// ═══════════════════════════════════════════
+// INICIO
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// INICIO — llamado por login tras autenticación
+// ═══════════════════════════════════════════
+function iniciarApp(user) {
+  // Mostrar nombre del usuario en el header
+  document.querySelector('.header-sub').textContent =
+    `TERMINAL NEIVA · ${user.nombre.toUpperCase()} · ${getTurno()}`;
+
+  if (window.speechSynthesis) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+  }
+
+  addMsg('system',
+    `Bienvenido, <strong>${user.nombre}</strong>. Turno ${getTurno()} activo.<br><br>` +
+    `Toca el micrófono 🎤 para activar, luego di <strong>"Central"</strong> seguido de tu mensaje.<br><br>` +
+    `Ejemplos:<br>` +
+    `• <em>"Central, llegó el bus de Coomotor ruta Bogotá, interno 142, sale en 15 minutos"</em><br>` +
+    `• <em>"Central, reporte"</em><br>` +
+    `• <em>"Central, transbordo del interno 142 de Coomotor a Cootranshuila, motivo varado"</em><br>` +
+    `• <em>"Central, informe del turno"</em>`
+  );
+
+  if ('wakeLock' in navigator) {
+    addMsg('system','💡 WakeLock disponible — la pantalla se mantendrá encendida mientras el micrófono esté activo.');
+  } else {
+    addMsg('system','⚠️ Tu navegador no soporta WakeLock. Configura la pantalla para que no se apague sola.');
+  }
+}
+</script>
+</body>
+</html>
