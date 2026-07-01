@@ -232,10 +232,11 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
       <div class="pin-label">PIN de acceso</div>
       <div class="pin-input-row">
         <input type="password" id="pinInput" class="pin-input"
-               placeholder="••••••" maxlength="12"
-               inputmode="numeric"
+               placeholder="••••••" maxlength="20"
+               autocomplete="current-password"
                onkeydown="if(event.key==='Enter') doLogin()"
                oninput="document.getElementById('loginError').textContent=''">
+        <button onclick="togglePinVisibility()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 14px;color:var(--muted);cursor:pointer;font-size:1.1rem;flex-shrink:0;" id="eyeBtn">👁</button>
       </div>
     </div>
 
@@ -246,6 +247,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--border); pad
 </div>
 <!-- FIN LOGIN -->
 
+<div id="appContent" style="display:none; flex:1; overflow:hidden; flex-direction:column;">
 <div class="log" id="log"></div>
 
 <div class="buses-strip" id="busesStrip">
@@ -272,28 +274,28 @@ const USUARIOS = [
     id: 'santiago',
     nombre: 'Santiago',
     rol: 'Auxiliar de Despacho · C4/C5',
-    // PIN: Terminal2024*
-    pinHash: '7f4218ea612fe3087aea1e8658cbd4e68a7c110c4176fe7ffbba0c099d3d4781',
+    // PIN: 142857
+    pinHash: 'ebd72b510911af3e254a030cd891cb804e1902189eee7a0f6199472eb5e4dba2',
   },
   {
     id: 'auxiliar1',
     nombre: 'Auxiliar T2',
     rol: 'Auxiliar de Despacho',
-    // PIN: Neiva2024#
-    pinHash: '2f42db0ba6036ff85791b8edb7677aae4329672823a061a207ff0cabebdd36d0',
+    // PIN: 246810
+    pinHash: '7c2523c985881fb2c2b4cfbe917eb12c4c4b61e898ad4e7160cfca487ca3c4f3',
   },
   {
     id: 'auxiliar2',
     nombre: 'Auxiliar T3',
     rol: 'Auxiliar de Despacho',
-    // PIN: Neiva2024#
-    pinHash: '2f42db0ba6036ff85791b8edb7677aae4329672823a061a207ff0cabebdd36d0',
+    // PIN: 246810
+    pinHash: '7c2523c985881fb2c2b4cfbe917eb12c4c4b61e898ad4e7160cfca487ca3c4f3',
   },
 ];
 
-// PIN compartido por defecto para todos: Terminal2024*
-// IMPORTANTE: Cambia los hashes arriba con tus PINs reales antes de publicar
-// Usa: https://emn178.github.io/online-tools/sha256.html
+// PIN por defecto → Santiago: 142857 | Auxiliares: 246810
+// Para cambiar un PIN: genera el SHA-256 en https://emn178.github.io/online-tools/sha256.html
+// y reemplaza el pinHash del usuario correspondiente.
 
 const MAX_INTENTOS = 5;
 const BLOQUEO_MS = 5 * 60 * 1000; // 5 minutos
@@ -335,51 +337,53 @@ async function sha256(message) {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+function togglePinVisibility() {
+  const input = document.getElementById('pinInput');
+  const btn   = document.getElementById('eyeBtn');
+  if (input.type === 'password') { input.type = 'text';     btn.textContent = '🙈'; }
+  else                           { input.type = 'password'; btn.textContent = '👁'; }
+}
+
 async function doLogin() {
   const errorEl = document.getElementById('loginError');
   const attEl   = document.getElementById('loginAttempts');
   const pinEl   = document.getElementById('pinInput');
 
-  // Verificar bloqueo
   if (loginState.bloqueadoHasta && Date.now() < loginState.bloqueadoHasta) {
     const segs = Math.ceil((loginState.bloqueadoHasta - Date.now()) / 1000);
     errorEl.textContent = `Bloqueado. Intenta en ${segs} segundos.`;
     return;
   }
-
   if (!loginState.usuarioSeleccionado) {
     errorEl.textContent = 'Selecciona tu perfil primero.';
     return;
   }
+
+  // trim() elimina espacios invisibles al copiar/pegar
   const pin = pinEl.value.trim();
   if (!pin) { errorEl.textContent = 'Ingresa tu PIN.'; return; }
 
   const hash = await sha256(pin);
-  const user = loginState.usuarioSeleccionado;
+  const user  = loginState.usuarioSeleccionado;
 
   if (hash === user.pinHash) {
-    // ✅ ACCESO CONCEDIDO
     document.getElementById('loginOverlay').classList.add('hidden');
     sessionStorage.setItem('central_auth', JSON.stringify({ id: user.id, nombre: user.nombre, ts: Date.now() }));
     iniciarApp(user);
   } else {
-    // ❌ PIN INCORRECTO
     loginState.intentos++;
     pinEl.value = '';
     pinEl.classList.add('error');
     setTimeout(() => pinEl.classList.remove('error'), 400);
-
     const restantes = MAX_INTENTOS - loginState.intentos;
     if (restantes <= 0) {
       loginState.bloqueadoHasta = Date.now() + BLOQUEO_MS;
       loginState.intentos = 0;
       errorEl.textContent = 'Demasiados intentos. Bloqueado 5 minutos.';
-      attEl.textContent = '';
-      // Countdown
-      const interval = setInterval(() => {
-        const segs = Math.ceil((loginState.bloqueadoHasta - Date.now()) / 1000);
-        if (segs <= 0) { clearInterval(interval); errorEl.textContent = ''; attEl.textContent = 'Puedes intentar de nuevo.'; }
-        else errorEl.textContent = `Bloqueado. Espera ${segs} segundos.`;
+      const iv = setInterval(() => {
+        const s = Math.ceil((loginState.bloqueadoHasta - Date.now()) / 1000);
+        if (s <= 0) { clearInterval(iv); errorEl.textContent=''; attEl.textContent='Puedes intentar de nuevo.'; }
+        else errorEl.textContent = `Bloqueado. Espera ${s} segundos.`;
       }, 1000);
     } else {
       errorEl.textContent = 'PIN incorrecto.';
@@ -1226,7 +1230,15 @@ function speakBusStatus(fid) {
 // INICIO — llamado por login tras autenticación
 // ═══════════════════════════════════════════
 function iniciarApp(user) {
-  // Mostrar nombre del usuario en el header
+  // Mostrar app, ocultar overlay
+  document.getElementById('loginOverlay').classList.add('hidden');
+  const app = document.getElementById('appContent');
+  app.style.display = 'flex';
+  app.style.flexDirection = 'column';
+  app.style.flex = '1';
+  app.style.overflow = 'hidden';
+
+  // Nombre del usuario en header
   document.querySelector('.header-sub').textContent =
     `TERMINAL NEIVA · ${user.nombre.toUpperCase()} · ${getTurno()}`;
 
@@ -1252,5 +1264,6 @@ function iniciarApp(user) {
   }
 }
 </script>
+</div><!-- fin #appContent -->
 </body>
 </html>
