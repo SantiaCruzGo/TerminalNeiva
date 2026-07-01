@@ -465,31 +465,58 @@ const WHATSAPP = "573104355700";
 // ═══════════════════════════════════════════
 const EMPRESAS = {
   'coomotor':'COOMOTOR','coo motor':'COOMOTOR',
-  'cootranshuila':'COOTRANSHUILA','coo transhuila':'COOTRANSHUILA','cotranshuila':'COOTRANSHUILA',
-  'cootranslaboyana':'COOTRANSLABOYANA','laboyana':'COOTRANSLABOYANA',
-  'flota huila':'FLOTA HUILA','flotahuila':'FLOTA HUILA',
-  'expreso la gaitana':'EXPRESO LA GAITANA','gaitana':'EXPRESO LA GAITANA',
-  'taxis verdes':'TAXIS VERDES',
-  'rapido tolima':'RAPIDO TOLIMA','rápido tolima':'RAPIDO TOLIMA',
+  // Alias normalizados → nombre canónico
+  'coomotor':'COOMOTOR', 'coo motor':'COOMOTOR',
+  'cootranshuila':'COOTRANSHUILA', 'coo transhuila':'COOTRANSHUILA', 'cotranshuila':'COOTRANSHUILA',
+  'cootranslaboyana':'COOTRANSLABOYANA', 'laboyana':'COOTRANSLABOYANA', 'cootrans laboyana':'COOTRANSLABOYANA',
+  'flota huila':'FLOTA HUILA', 'flotahuila':'FLOTA HUILA',
+  'expreso la gaitana':'EXPRESO LA GAITANA', 'gaitana':'EXPRESO LA GAITANA', 'la gaitana':'EXPRESO LA GAITANA',
+  'taxis verdes':'TAXIS VERDES', 'líneas verdes':'TAXIS VERDES', 'lineas verdes':'TAXIS VERDES',
+  'rapido tolima':'RAPIDO TOLIMA', 'rápido tolima':'RAPIDO TOLIMA',
   'bolivariano':'BOLIVARIANO',
-  'cootransgar':'COOTRANSGAR',
+  'cootransgar':'COOTRANSGAR', 'cootrans gar':'COOTRANSGAR',
   'flota magdalena':'FLOTA MAGDALENA',
   'transyari':'TRANSYARI',
-  'cootranscaqueta':'COOTRANSCAQUETA','cootranscaquetá':'COOTRANSCAQUETA',
+  'cootranscaqueta':'COOTRANSCAQUETA', 'cootranscaquetá':'COOTRANSCAQUETA', 'cootrans caqueta':'COOTRANSCAQUETA',
   'copetran':'COPETRAN',
+  // Nuevas empresas
+  'coomotor florencia':'COOMOTOR FLORENCIA', 'coo motor florencia':'COOMOTOR FLORENCIA',
+  'lipsa':'LIPSA',
+  'cointrasur':'COINTRASUR', 'contrasur':'COINTRASUR',
+  'transipiales':'TRANSIPIALES',
+  'sotransvega':'SOTRANSVEGA', 'sotrans vega':'SOTRANSVEGA',
+  'cootransmayo':'COOTRANSMAYO', 'cootrans mayo':'COOTRANSMAYO',
+  'cootransamaria':'COOTRANSAMARIA', 'cootrans amaria':'COOTRANSAMARIA',
+  'macarena':'MACARENA', 'flota macarena':'MACARENA',
+  'cootranscsguan':'COOTRANSCSGUAN', 'cootrans guan':'COOTRANSCSGUAN', 'cootrans csguan':'COOTRANSCSGUAN',
 };
 const DESTINOS = {
-  'bogotá':'BOGOTÁ','bogota':'BOGOTÁ',
-  'florencia':'FLORENCIA','pitalito':'PITALITO',
-  'la plata':'LA PLATA','cali':'CALI',
-  'medellín':'MEDELLÍN','medellin':'MEDELLÍN',
-  'ibagué':'IBAGUÉ','ibague':'IBAGUÉ',
-  'san agustín':'SAN AGUSTÍN','san agustin':'SAN AGUSTÍN',
-  'acevedo':'ACEVEDO','mocoa':'MOCOA','pereira':'PEREIRA',
-  'manizales':'MANIZALES','puerto asís':'PUERTO ASÍS','puerto asis':'PUERTO ASÍS',
-  'saladoblanco':'SALADOBLANCO','palestina':'PALESTINA',
-  'popayán':'POPAYÁN','popayan':'POPAYÁN',
-  'cúcuta':'CÚCUTA','cucuta':'CÚCUTA','santa marta':'SANTA MARTA',
+  'bogotá':'BOGOTÁ', 'bogota':'BOGOTÁ',
+  'florencia':'FLORENCIA', 'pitalito':'PITALITO',
+  'la plata':'LA PLATA', 'cali':'CALI',
+  'medellín':'MEDELLÍN', 'medellin':'MEDELLÍN',
+  'ibagué':'IBAGUÉ', 'ibague':'IBAGUÉ',
+  'san agustín':'SAN AGUSTÍN', 'san agustin':'SAN AGUSTÍN',
+  'acevedo':'ACEVEDO', 'mocoa':'MOCOA', 'pereira':'PEREIRA',
+  'manizales':'MANIZALES',
+  'puerto asís':'PUERTO ASÍS', 'puerto asis':'PUERTO ASÍS',
+  'saladoblanco':'SALADOBLANCO', 'palestina':'PALESTINA',
+  'popayán':'POPAYÁN', 'popayan':'POPAYÁN',
+  'cúcuta':'CÚCUTA', 'cucuta':'CÚCUTA',
+  'santa marta':'SANTA MARTA',
+  'neiva':'NEIVA',
+  'garzon':'GARZÓN', 'garzón':'GARZÓN',
+  'gigante':'GIGANTE',
+  'la argentina':'LA ARGENTINA',
+  'el pital':'EL PITAL',
+  'oporapa':'OPORAPA',
+  'isnos':'ISNOS',
+  'timana':'TIMANÁ', 'timaná':'TIMANÁ',
+  'barranquilla':'BARRANQUILLA',
+  'bucaramanga':'BUCARAMANGA',
+  'villavicencio':'VILLAVICENCIO',
+  'armenia':'ARMENIA',
+  'tunja':'TUNJA',
 };
 
 // ═══════════════════════════════════════════
@@ -961,47 +988,83 @@ function executeCommand(cmd, text) {
 }
 
 // ═══════════════════════════════════════════
-// REGISTRO DE BUS
+// REGISTRO DE BUS — lógica mejorada
 // ═══════════════════════════════════════════
 function registrarBus(text) {
   const empresa = extraerEmpresa(text);
   const interno = extraerInterno(text);
   const minutos = extraerMinutos(text);
 
-  // Tipo: tránsito o local
-  let tipo='local', origenViaje=null;
-  if (/tr[aá]nsito|de paso|viene de|pasando/.test(text)) {
-    tipo='transito';
-    const m = text.match(/(?:viene de|desde)\s+([a-záéíóúñ ]+?)(?:\s+(?:con|y|hacia|sale|ruta|,)|$)/);
-    if (m) origenViaje = m[1].trim().toUpperCase();
+  // ── Detectar ruta origen→destino ──
+  // Patrones:
+  //   "ruta Florencia Bogotá"       → origen=Florencia, destino=Bogotá  (tránsito)
+  //   "ruta Bogotá"                 → local, destino=Bogotá
+  //   "viene de Florencia para Bogotá"
+  //   "en tránsito desde Florencia con destino Bogotá"
+  let tipo = 'local', origenViaje = null, destino = null;
+
+  // Patrón "ruta CIUDAD1 CIUDAD2" → dos ciudades = tránsito
+  const rutaDos = text.match(/(?:ruta|por ruta)\s+([a-záéíóúñ]+)\s+([a-záéíóúñ]+)/);
+  if (rutaDos) {
+    const c1 = extraerDestino(rutaDos[1]);
+    const c2 = extraerDestino(rutaDos[2]);
+    if (c1 && c2) {
+      // Dos destinos reconocidos → el primero es origen, el segundo es destino
+      tipo = 'transito';
+      origenViaje = c1;
+      destino = c2;
+    } else if (c1 || c2) {
+      destino = c2 || c1;
+    }
   }
 
-  // Destino: buscar tras "ruta", "destino", "hacia", "para"
-  let destino = null;
-  const dm = text.match(/(?:ruta|destino|hacia|para|con destino(?: a)?)\s+([a-záéíóúñ ]+?)(?:\s+(?:sale|en \d|interno|,)|$)/);
-  if (dm) destino = extraerDestino(dm[1]) || dm[1].trim().toUpperCase();
-  else destino = extraerDestino(text);
+  // Patrón "viene de / desde X para/hacia/con destino Y"
+  if (!destino) {
+    const vieneDe = text.match(/(?:viene de|desde)\s+([a-záéíóúñ ]+?)\s+(?:para|hacia|con destino(?: a)?|y va a)\s+([a-záéíóúñ ]+?)(?:\s+(?:sale|interno|en \d|,)|$)/);
+    if (vieneDe) {
+      tipo = 'transito';
+      origenViaje = extraerDestino(vieneDe[1]) || vieneDe[1].trim().toUpperCase();
+      destino     = extraerDestino(vieneDe[2]) || vieneDe[2].trim().toUpperCase();
+    }
+  }
 
-  // ¿Vehículo conocido? Completar datos si faltan
-  let conocido = null;
-  if (interno && state.vehiculosConocidos[interno]) {
-    conocido = state.vehiculosConocidos[interno];
-    if (!empresa && conocido.empresa) {}  // usará empresa conocida al finalizar
+  // Patrón "tránsito/de paso" con origen solo
+  if (!origenViaje && /tr[aá]nsito|de paso|pasando/.test(text)) {
+    tipo = 'transito';
+    const m = text.match(/(?:viene de|desde|de paso de)\s+([a-záéíóúñ ]+?)(?:\s+(?:con|y|hacia|sale|ruta|para|,)|$)/);
+    if (m) origenViaje = extraerDestino(m[1]) || m[1].trim().toUpperCase();
+  }
+
+  // Fallback: buscar destino tras palabras clave
+  if (!destino) {
+    const dm = text.match(/(?:destino|hacia|para|con destino(?: a)?)\s+([a-záéíóúñ ]+?)(?:\s+(?:sale|en \d|interno|,)|$)/);
+    if (dm) destino = extraerDestino(dm[1]) || dm[1].trim().toUpperCase();
+    else destino = extraerDestino(text);
+  }
+
+  // Vehículo conocido → autocompletar
+  const conocido = (interno && state.vehiculosConocidos[interno]) || null;
+  if (conocido) {
     if (!destino && conocido.destinoFrecuente) destino = conocido.destinoFrecuente;
   }
 
   if (!empresa && !conocido?.empresa && !destino) {
-    const r='No identifiqué empresa ni destino. Di algo como: "Central, llegó el bus de Coomotor, ruta Bogotá, interno 142, sale en 15 minutos".';
-    addMsg('central',r); speak(r); return;
+    const r = 'No identifiqué empresa ni destino. Di algo como: "Central, llegó el bus de Coomotor ruta Florencia Bogotá, interno 142, sale en 15 minutos".';
+    addMsg('central', r); speak(r); return;
   }
 
   if (!minutos) {
     state.pendingBus = { empresa: empresa||conocido?.empresa||null, destino, interno, tipo, origenViaje };
-    const r=`Registrando ${(empresa||conocido?.empresa||'bus')}${destino?' a '+destino:''}${interno?' interno '+interno:''}. ¿En cuántos minutos sale?`;
-    addMsg('central',r); speak(r); return;
+    const tipoTxt = tipo==='transito' ? ` en tránsito${origenViaje?' desde '+origenViaje:''}` : '';
+    const r = `Registrando ${empresa||conocido?.empresa||'bus'}${tipoTxt}${destino?' a '+destino:''}${interno?' interno '+interno:''}. ¿En cuántos minutos sale?`;
+    addMsg('central', r); speak(r); return;
   }
 
-  finalizarBus({ empresa: empresa||conocido?.empresa||'SIN EMPRESA', destino: destino||'SIN DESTINO', interno, tipo, origenViaje, minutos });
+  finalizarBus({
+    empresa: empresa||conocido?.empresa||'SIN EMPRESA',
+    destino: destino||'SIN DESTINO',
+    interno, tipo, origenViaje, minutos
+  });
 }
 
 function completarPendiente(text) {
@@ -1163,54 +1226,125 @@ function generarInforme() {
 }
 
 // ═══════════════════════════════════════════
-// CAPA 2 — IA LIBRE (Claude)
+// CAPA 2 — IA LIBRE (Claude) con retry y timeout
 // ═══════════════════════════════════════════
+
+// Historial de conversación para contexto continuo
+const iaHistory = [];
+const IA_MAX_HISTORY = 10; // últimos 10 turnos
+
 async function consultarIA(text) {
-  state.thinking=true;
+  state.thinking = true;
   setMicState('thinking');
   voice.pause();
-  setStatus('Pensando…','thinking');
+  setStatus('Pensando…', 'thinking');
 
+  // Contexto operativo actual
   const ctx = {
     horaActual: formatTime(new Date()),
     turno: getTurno(),
-    busesActivos: state.buses.map(b=>({ empresa:b.empresa, destino:b.destino, interno:b.interno, tipo:b.tipo, salida:formatTime(b.salida), minutosParaSalir:Math.round((b.salida-new Date())/60000) })),
+    busesActivos: state.buses.map(b => ({
+      empresa: b.empresa, destino: b.destino, interno: b.interno,
+      tipo: b.tipo, origenViaje: b.origenViaje||null,
+      salida: formatTime(b.salida),
+      minutosParaSalir: Math.round((b.salida - new Date()) / 60000)
+    })),
     transbordos: state.transbordos,
     novedades: state.novedadesTurno,
-    vehiculosConocidos: Object.entries(state.vehiculosConocidos).map(([k,v])=>({ interno:k, empresa:v.empresa, vecesVisto:v.vecesVisto, destinoFrecuente:v.destinoFrecuente })),
+    vehiculosConocidos: Object.entries(state.vehiculosConocidos)
+      .slice(0, 20) // limitar tamaño
+      .map(([k,v]) => ({ interno:k, empresa:v.empresa, vecesVisto:v.vecesVisto, destinoFrecuente:v.destinoFrecuente })),
   };
 
-  const system=`Eres "Central", asistente operativo de voz del Terminal de Transportes de Neiva, Colombia.
+  const system = `Eres "Central", el asistente operativo de voz del Terminal de Transportes de Neiva, Colombia.
 Hablas con el auxiliar de despacho en plataforma, quien usa audífonos bluetooth.
-Responde SIEMPRE en español colombiano natural, breve y directo (2-4 frases máximo).
-Tu respuesta se convierte a voz: NO uses asteriscos, guiones, markdown, ni listas. Habla como un compañero experto.
-Tienes acceso al estado operativo actual en JSON. Úsalo para dar respuestas precisas sobre buses, patrones, estadísticas o análisis.
-Si no tienes suficientes datos para un análisis, dilo honestamente y sugiere qué datos necesitarías.
-Comandos clave que reconoces si el usuario los menciona informalmente: registrar bus, despachar, reprogramar, transbordo, novedad, informe de turno.`;
+REGLAS DE RESPUESTA:
+- Responde SIEMPRE en español colombiano natural y conversacional.
+- Máximo 3-4 frases. Tu respuesta se convierte a voz: NUNCA uses asteriscos, guiones, markdown, listas, ni símbolos especiales.
+- Habla como un compañero experto del terminal, no como un chatbot formal.
+- Usa los datos del contexto operativo JSON para respuestas precisas sobre buses activos, patrones y estadísticas.
+- Si el auxiliar menciona una empresa del terminal aunque sea con nombre incompleto o coloquial, reconócela (Coomotor, Cootranshuila, Copetran, Rápido Tolima, CootransCaqueta, Coomotor Florencia, Lipsa, CootransLaboyana, Líneas Verdes, Bolivariano, Flota Magdalena, Flota Huila, Cointrasur, Transipiales, Transyari, Sotransvega, Cootransmayo, Cootransamaria, Macarena, La Gaitana, Cootranscsguan).
+- Para rutas con dos ciudades como "ruta Florencia Bogotá", entiende que el bus viene EN TRÁNSITO desde la primera ciudad hacia la segunda.
+- Si el auxiliar quiere registrar, despachar, reprogramar un bus o hacer cualquier acción operativa, dile claramente cómo decírselo a Central para que lo procese.
+- Para análisis de datos, usa los vehiculosConocidos y el historial de buses para inferir patrones.
+- Si algo no está claro, pide clarificación en una sola pregunta breve.
+Estado operativo actual: ${JSON.stringify(ctx)}`;
 
-  try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        model:"claude-sonnet-4-6",
-        max_tokens:500,
-        system,
-        messages:[{ role:"user", content:`Estado operativo:\n${JSON.stringify(ctx,null,2)}\n\nMensaje del auxiliar: "${text}"` }]
-      })
-    });
-    const data=await res.json();
-    const aiText=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim()||'No pude procesar la consulta en este momento.';
-    state.thinking=false;
-    setMicState('passive');
-    addMsg('ai', aiText); speak(aiText);
-  } catch(e) {
-    state.thinking=false;
-    setMicState('passive');
-    voice.resume();
-    const r='No pude conectarme con el módulo de inteligencia. Intenta de nuevo.';
-    addMsg('system',r); speak(r);
+  // Agregar mensaje al historial
+  iaHistory.push({ role: 'user', content: text });
+  if (iaHistory.length > IA_MAX_HISTORY * 2) iaHistory.splice(0, 2); // mantener límite
+
+  const fetchWithTimeout = (url, opts, ms) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { ...opts, signal: controller.signal })
+      .finally(() => clearTimeout(timer));
+  };
+
+  let lastError = null;
+  for (let intento = 1; intento <= 2; intento++) {
+    try {
+      const res = await fetchWithTimeout(
+        "https://api.anthropic.com/v1/messages",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-6",
+            max_tokens: 400,
+            system,
+            messages: iaHistory.slice(), // historial completo
+          })
+        },
+        12000 // 12 segundos timeout
+      );
+
+      if (!res.ok) {
+        const errData = await res.json().catch(()=>({}));
+        throw new Error(`HTTP ${res.status}: ${errData.error?.message || res.statusText}`);
+      }
+
+      const data = await res.json();
+      const aiText = (data.content || [])
+        .filter(b => b.type === 'text')
+        .map(b => b.text)
+        .join('\n').trim();
+
+      if (!aiText) throw new Error('Respuesta vacía');
+
+      // Guardar respuesta en historial para conversación continua
+      iaHistory.push({ role: 'assistant', content: aiText });
+
+      state.thinking = false;
+      setMicState('passive');
+      addMsg('ai', aiText);
+      speak(aiText);
+      return; // éxito
+
+    } catch(e) {
+      lastError = e;
+      if (e.name === 'AbortError') {
+        lastError = new Error('Tiempo de espera agotado');
+      }
+      if (intento < 2) {
+        // Esperar 1.5s antes de reintentar
+        await new Promise(r => setTimeout(r, 1500));
+      }
+    }
   }
+
+  // Ambos intentos fallaron
+  state.thinking = false;
+  setMicState('passive');
+  voice.resume();
+  // Quitar el mensaje del usuario del historial si falló
+  if (iaHistory[iaHistory.length-1]?.role === 'user') iaHistory.pop();
+
+  const errMsg = lastError?.message?.includes('agotado')
+    ? 'Se agotó el tiempo de respuesta. Verifica tu conexión a internet e intenta de nuevo.'
+    : 'No pude conectarme con el módulo de inteligencia. Intenta de nuevo en unos segundos.';
+  addMsg('system', `⚠️ ${errMsg}`);
+  speak(errMsg);
 }
 
 // ═══════════════════════════════════════════
